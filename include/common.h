@@ -2,7 +2,7 @@
 #define COMMON_H
 
 #include <iostream>
-#include <vector>s
+#include <vector>
 #include <random>
 #include <cmath>
 #include <chrono>
