@@ -1,6 +1,6 @@
 #ifndef TIMING_H
 #define TIMING_H
-
+#include <mpi.h>
 struct PhaseTimer {
     double comp = 0.0;    // tong thoi gian tinh
     double comm = 0.0;    // tong thoi gian truyen
