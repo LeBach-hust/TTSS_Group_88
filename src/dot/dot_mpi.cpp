@@ -52,14 +52,16 @@ int main(int argc, char** argv) {
         MPI_Barrier(MPI_COMM_WORLD);
         PhaseTimer timer;
         timer.start();
+        timer.start_comp();
         double local = 0.0;
         for (int i = 0; i < m; i++) {
             local += xl[i] * yl[i];
         }
         timer.stop_comp();
+        timer.start_comm();
         MPI_Reduce(&local, &result, 1, MPI_DOUBLE, MPI_SUM, 0, MPI_COMM_WORLD);
         timer.stop_comm();
-        double t_total = timer.total();
+        timer.stop();
 
         RunRecord r;
         r.prog = "dot_mpi";
@@ -67,10 +69,12 @@ int main(int argc, char** argv) {
         r.n = n;
         r.procs = p;
         r.run = run;
-        r.init_sec = max_over_procs(t_scatter, MPI_COMM_WORLD);
-        r.comp_sec = max_over_procs(timer.comp, MPI_COMM_WORLD);
-        r.comm_sec = max_over_procs(timer.comm, MPI_COMM_WORLD);
-        r.total_sec = max_over_procs(t_total, MPI_COMM_WORLD);
+        timer.init_sec = t_scatter;
+        PhaseTimer tmax = reduce_max(timer, MPI_COMM_WORLD);  // max qua cac tien trinh
+        r.init_sec = tmax.init_sec;
+        r.comp_sec = tmax.comp_sec;
+        r.comm_sec = tmax.comm_sec;
+        r.total_sec = tmax.total_sec;
         if (rank == 0 && run >= 1) {
             r.checksum = result;
             print_run_summary(r);
