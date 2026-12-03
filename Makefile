@@ -11,6 +11,7 @@ seq:
 	@mkdir -p $(BIN)
 	$(CXX) $(CXXFLAGS) src/dot/dot_seq.cpp -o $(BIN)/dot_seq
 	$(CXX) $(CXXFLAGS) src/matmul/matmul_seq.cpp -o $(BIN)/matmul_seq
+	$(CXX) $(CXXFLAGS) -fno-tree-vectorize -DNO_VEC src/matmul/matmul_seq.cpp -o $(BIN)/matmul_seq_novec
 
 omp:
 	@mkdir -p $(BIN)
