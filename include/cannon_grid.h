@@ -134,6 +134,7 @@ inline void block_mul_add(int nb, int r0, int r1, const double* A, const double*
         for (int i = r0; i < r1; i++) {
             for (int k = 0; k < nb; k++) {
                 double a = A[i * nb + k];
+                #pragma omp simd
                 for (int j = 0; j < nb; j++) {
                     C[i * nb + j] += a * B[k * nb + j];
                 }
@@ -150,6 +151,7 @@ inline void block_mul_add(int nb, int r0, int r1, const double* A, const double*
             for (int i = r0; i < r1; i++) {
                 for (int k = kk; k < k_end; k++) {
                     double a = A[i * nb + k];
+                    #pragma omp simd
                     for (int j = jj; j < j_end; j++) {
                         C[i * nb + j] += a * B[k * nb + j];
                     }
