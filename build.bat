@@ -62,7 +62,7 @@ if defined MSMPI_LIB64 (
 set "FLAGS_SEQ=%COMMON_FLAGS% -fopenmp-simd"
 set "FLAGS_NOVEC=%COMMON_FLAGS% -fno-tree-vectorize -DNO_VEC"
 set "FLAGS_OMP=%COMMON_FLAGS% -fopenmp"
-set "FLAGS_MPI=%COMMON_FLAGS% %MPI_INC%"
+set "FLAGS_MPI=%COMMON_FLAGS% -fopenmp-simd %MPI_INC%"
 set "FLAGS_HYB=%COMMON_FLAGS% -fopenmp %MPI_INC%"
 
 set /a BUILT_COUNT=0
