@@ -64,7 +64,7 @@ int main(int argc, char** argv) {
         double local = 0.0;
         const double* px = xl.data();
         const double* py = yl.data();
-        #pragma omp parallel for reduction(+:local) schedule(static)
+        #pragma omp parallel for simd reduction(+:local) schedule(static)
         for (int i = 0; i < m; i++) {
             local += px[i] * py[i];
         }
