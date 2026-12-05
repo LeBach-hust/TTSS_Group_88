@@ -31,7 +31,7 @@ int main(int argc, char** argv) {
     for (int run = 1 - warm; run <= runs; run++) {
         double t0 = wall_time_sec();
         double sum = 0.0;
-        #pragma omp parallel for reduction(+:sum) schedule(static)
+        #pragma omp parallel for simd reduction(+:sum) schedule(static)
         for (long long i = 0; i < n; i++) {
             sum += px[i] * py[i];
         }
