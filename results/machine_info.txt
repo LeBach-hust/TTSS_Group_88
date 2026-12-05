@@ -1,0 +1,7 @@
+thoi_gian: 2026-12-05 22:39:02
+he_dieu_hanh: Windows-10-10.0.19044-SP0
+cpu: Intel64 Family 6 Model 165 Stepping 3, GenuineIntel
+so_luong_logic: 12
+python: 3.14.10
+g++: g++ (Rev7, Built by MSYS2 project) 16.2.0
+mpiexec: khong tim thay

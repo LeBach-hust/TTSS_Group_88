@@ -1,0 +1,3 @@
+prog,variant,n,procs,threads,units,block,chunk,runs,median_s,min_s,max_s,stdev_s,comp_median_s,comm_median_s,speedup,efficiency,gflops,checksum
+matmul_seq,ikj_simd,1024,1,1,1,0,0,5,0.395344,0.3239,0.411837,0.0348075,0.395344,0,1,1,5.43194,1.888367241890263e+04
+matmul_seq,ikj_simd,2048,1,1,1,0,0,5,4.89686,4.82684,4.92368,0.0392608,4.89686,0,1,1,3.50834,-4.113493856782932e+04
