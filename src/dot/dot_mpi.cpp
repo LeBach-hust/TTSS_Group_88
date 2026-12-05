@@ -53,6 +53,7 @@ int main(int argc, char** argv) {
         PhaseTimer timer;
         timer.start();
         double local = 0.0;
+        #pragma omp simd reduction(+:local)
         for (int i = 0; i < m; i++) {
             local += xl[i] * yl[i];
         }
