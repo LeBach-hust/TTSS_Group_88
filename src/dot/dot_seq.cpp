@@ -24,6 +24,7 @@ int main(int argc, char** argv) {
     for (int run = 1 - warm; run <= runs; run++) {
         double t0 = wall_time_sec();
         double sum = 0.0;
+        #pragma omp simd reduction(+:sum)
         for (long long i = 0; i < n; i++) {
             sum += x[i] * y[i];
         }

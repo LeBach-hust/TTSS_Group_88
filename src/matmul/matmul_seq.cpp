@@ -92,11 +92,8 @@ int main(int argc, char** argv) {
     init_data(A, (size_t)n * n, SEED_MAT_A);
     init_data(B, (size_t)n * n, SEED_MAT_B);
 
-#ifdef NO_VEC
-    std::string vec = "_novec";
-#else
-    std::string vec = "_simd";
-#endif
+
+std::string vec = "_simd";
 
     for (int run = 1 - warm; run <= runs; run++) {
         double t0 = wall_time_sec();

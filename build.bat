@@ -1,10 +1,10 @@
 @echo off
 setlocal EnableDelayedExpansion
 
-:: Script bien dich 11 chuong trinh (4 che do: seq, omp, mpi, hybrid)
+:: Script bien dich 10 chuong trinh (4 che do: seq, omp, mpi, hybrid)
 :: Cach dung:
 ::   build.bat              Bien dich tat ca 4 che do (tu bo qua file chua co)
-::   build.bat seq          Chi bien dich che do tuan tu (3 file)
+::   build.bat seq          Chi bien dich che do tuan tu (2 file)
 ::   build.bat omp          Chi bien dich che do OpenMP (2 file)
 ::   build.bat mpi          Chi bien dich che do MPI (3 file)
 ::   build.bat hybrid       Chi bien dich che do Hybrid MPI+OMP (3 file)
@@ -60,9 +60,8 @@ if defined MSMPI_LIB64 (
 
 :: 4 che do co bien dich (Flags)
 set "FLAGS_SEQ=%COMMON_FLAGS% -fopenmp-simd"
-set "FLAGS_NOVEC=%COMMON_FLAGS% -fno-tree-vectorize -DNO_VEC"
 set "FLAGS_OMP=%COMMON_FLAGS% -fopenmp"
-set "FLAGS_MPI=%COMMON_FLAGS% %MPI_INC%"
+set "FLAGS_MPI=%COMMON_FLAGS% -fopenmp-simd %MPI_INC%"
 set "FLAGS_HYB=%COMMON_FLAGS% -fopenmp %MPI_INC%"
 
 set /a BUILT_COUNT=0
@@ -73,12 +72,11 @@ echo ============================================================
 echo  Bat dau bien dich (Che do: %MODE%)
 echo ============================================================
 
-:: --- 1. Che do SEQ (3 chuong trinh) ---
+:: --- 1. Che do SEQ (0 chuong trinh) ---
 if /I "%MODE%"=="all" (set "RUN_SEQ=1") else if /I "%MODE%"=="seq" (set "RUN_SEQ=1") else (set "RUN_SEQ=0")
 if "%RUN_SEQ%"=="1" (
     call :compile "seq" "src/dot/dot_seq.cpp"       "bin/dot_seq.exe"       "!FLAGS_SEQ!" ""
     call :compile "seq" "src/matmul/matmul_seq.cpp" "bin/matmul_seq.exe"    "!FLAGS_SEQ!" ""
-    call :compile "seq" "src/matmul/matmul_seq.cpp" "bin/matmul_seq_novec.exe" "!FLAGS_NOVEC!" ""
 )
 
 :: --- 2. Che do OMP (2 chuong trinh) ---

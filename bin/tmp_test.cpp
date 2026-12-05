@@ -1,2 +1,0 @@
-#include "cannon_grid.h"
-int main(int c,char**v){MPI_Init(&c,&v);CannonGrid g;if(grid_create(g,8)){std::vector<double> A,B,C,Al,Bl,Cl(g.nb*g.nb,0.0);if(g.rank==0){A.resize(64);B.assign(64,1.0);for(int i=0;i<64;i++)A[i]=i+1;}grid_scatter(g,A,Al);grid_scatter(g,B,Bl);grid_print_blocks(g,Al,"A");grid_align(g,Al,Bl);for(int s=0;s<g.q;s++){block_mul_add(g.nb,0,g.nb,Al.data(),Bl.data(),Cl.data(),0);if(s+1<g.q)grid_shift(g,Al,Bl);}grid_gather(g,Cl,C);if(g.rank==0)check_with_sequential(A,B,C,8);grid_free(g);}MPI_Finalize();}

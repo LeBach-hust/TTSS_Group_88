@@ -1,7 +1,8 @@
 CXX      ?= g++
 MPICXX   ?= mpicxx
-CXXFLAGS ?= -O3 -std=c++17 -Wall -Wextra -Iinclude
+CXXFLAGS ?= -O3 -march=native -std=c++17 -Wall -Wextra -Iinclude
 OMPFLAGS ?= -fopenmp
+SIMDFLAGS ?= -fopenmp-simd
 BIN      := bin
 
 .PHONY: all seq omp mpi hybrid clean
@@ -9,10 +10,9 @@ all: seq omp mpi hybrid
 
 seq:
 	@mkdir -p $(BIN)
-	$(CXX) $(CXXFLAGS) src/dot/dot_seq.cpp -o $(BIN)/dot_seq
-	$(CXX) $(CXXFLAGS) src/matmul/matmul_seq.cpp -o $(BIN)/matmul_seq
-	$(CXX) $(CXXFLAGS) -fno-tree-vectorize -DNO_VEC src/matmul/matmul_seq.cpp -o $(BIN)/matmul_seq_novec
-
+	$(CXX) $(CXXFLAGS) $(SIMDFLAGS) src/dot/dot_seq.cpp -o $(BIN)/dot_seq
+	$(CXX) $(CXXFLAGS) $(SIMDFLAGS) src/matmul/matmul_seq.cpp -o $(BIN)/matmul_seq
+	
 omp:
 	@mkdir -p $(BIN)
 	$(CXX) $(CXXFLAGS) $(OMPFLAGS) src/dot/dot_omp.cpp -o $(BIN)/dot_omp
