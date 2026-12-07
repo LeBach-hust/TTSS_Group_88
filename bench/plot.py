@@ -16,7 +16,6 @@ ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "results"
 FIG = RESULTS / "fig"
 
-
 PALETTE = ["#257de0", "#f47230", "#00b894", "#f2a600",
            "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
 TEXT, TEXT2, GRID = "#191919", "#666666", "#e6e6e6"
@@ -150,6 +149,9 @@ def md_table(rows, path, title):
     print(f"  -> results/{path.name}")
 
 
+# ---------------------------------------------------------------------------
+# Tung kich ban
+# ---------------------------------------------------------------------------
 def plot_dot(rows):
     def label(r):
         if r["prog"] == "dot_omp":
@@ -198,43 +200,110 @@ def plot_kb1(rows):
 
 
 def plot_kb2(rows):
-    tile = sorted([r for r in rows if r["prog"] == "matmul_seq" and r["variant"].startswith("tile")],
-                  key=lambda r: r["block"])
+    def lab(r):
+        if r["prog"] == "matmul_seq":
+            return "Tuần tự chia khối"
+        if r["prog"] == "matmul_omp":
+            return f"{name_of(r)} {r['threads']} luồng"
+        if r["prog"] == "cannon_hybrid":
+            return f"Hybrid {r['procs']}×{r['threads']}"
+        if r["prog"] == "cannon_mpi":
+            return f"Cannon MPI p={r['procs']}"
+        return name_of(r)
+    tiled = [r for r in rows if r["block"] > 0]
     base = [r for r in rows if r["variant"].startswith("ikj")]
-    if not tile:
+    if not tiled:
         print("  (kb2: khong co du lieu chia khoi)")
         return
-    bs = [r["block"] for r in tile]
-    fig, axes = plt.subplots(1, 2, figsize=(10, 3.8))
-    c = color_of("Tuần tự chia khối")
+    series = {}
+    for r in tiled:
+        series.setdefault(lab(r), []).append(r)
+    for v in series.values():
+        v.sort(key=lambda r: r["block"])
+    colors = {"Tuần tự chia khối": color_of("Tuần tự chia khối"),
+              "OpenMP dải hàng 8 luồng": color_of("OpenMP dải hàng"),
+              "OpenMP lưới 2D 8 luồng": color_of("OpenMP lưới 2D"),
+              "Cannon MPI p=4": color_of("Cannon MPI")}
+    bs = sorted({r["block"] for r in tiled})
+    n = tiled[0]["n"]
+
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4))
+    # --- trai: tuan tu ---
     ax = axes[0]
-    med = [r["median_s"] for r in tile]
-    ax.errorbar(bs, med, yerr=[[m - r["min_s"] for m, r in zip(med, tile)],
-                               [r["max_s"] - m for m, r in zip(med, tile)]],
-                color=c, marker="o", capsize=3, markeredgecolor="white", markeredgewidth=1.2,
-                label="Tuần tự chia khối")
-    if base:
-        ax.axhline(base[0]["median_s"], color=TEXT2, linestyle="--", linewidth=1.2,
-                   label="Tuần tự ikj (không chia khối)")
-    best = min(tile, key=lambda r: r["median_s"])
-    ax.plot([best["block"]], [best["median_s"]], marker="o", markersize=12, color=c,
-            markeredgecolor=TEXT, markeredgewidth=1.5, linestyle="none")
-    ax.set_title(f"Thời gian theo block size (n = {tile[0]['n']}), tốt nhất bs = {best['block']}", loc="left")
+    seqs = series.get("Tuần tự chia khối", [])
+    if seqs:
+        c = colors["Tuần tự chia khối"]
+        med = [r["median_s"] for r in seqs]
+        ax.errorbar([r["block"] for r in seqs], med,
+                    yerr=[[m - r["min_s"] for m, r in zip(med, seqs)],
+                          [r["max_s"] - m for m, r in zip(med, seqs)]],
+                    color=c, marker="o", capsize=3, markeredgecolor="white", markeredgewidth=1.2,
+                    label="Tuần tự chia khối")
+        best = min(seqs, key=lambda r: r["median_s"])
+        ax.plot([best["block"]], [best["median_s"]], marker="o", markersize=12, color=c,
+                markeredgecolor=TEXT, markeredgewidth=1.5, linestyle="none")
+        if base:
+            ax.axhline(base[0]["median_s"], color=TEXT2, linestyle="--", linewidth=1.2,
+                       label="Tuần tự ikj (không chia khối)")
+        ax.set_title(f"Tuần tự (n = {n}), tốt nhất bs = {best['block']}", loc="left")
     ax.set_ylabel("Thời gian median (s)")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2)
+
+    # --- phai: GFLOP/s moi phien ban ---
     ax2 = axes[1]
-    ax2.plot(bs, [r["gflops"] for r in tile], color=c, marker="o",
-             markeredgecolor="white", markeredgewidth=1.2)
-    ax2.set_title("Hiệu năng (GFLOP/s)", loc="left")
-    ax2.set_ylabel("GFLOP/s")
+    for i, (lb, rs) in enumerate(series.items()):
+        c = colors.get(lb, color_of(lb, i + 5))
+        xs = [r["block"] for r in rs]
+        ys = [r["gflops"] for r in rs]
+        ax2.plot(xs, ys, color=c, marker=MARKERS[i % 8], label=lb,
+                 markeredgecolor="white", markeredgewidth=1.2)
+        best = max(rs, key=lambda r: r["gflops"])
+        ax2.plot([best["block"]], [best["gflops"]], marker=MARKERS[i % 8], markersize=12, color=c,
+                 markeredgecolor=TEXT, markeredgewidth=1.5, linestyle="none")
+    ax2.set_title("Hiệu năng theo block size (điểm viền đậm = tốt nhất)", loc="left")
+    ax2.set_ylabel("GFLOP/s (cao hơn là tốt hơn)")
+    ax2.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2)
     for a in axes:
         a.set_xscale("log", base=2)
         a.set_xticks(bs)
         a.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{int(v)}"))
         a.minorticks_off()
         a.set_xlabel("Block size bs")
-    axes[0].legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2)
     save(fig, "kb2_blocksize.png")
-    md_table(base + tile, RESULTS / "kb2_table.md", "KB2 — thay đổi block size")
+    md_table(sorted(rows, key=lambda r: (r["prog"], r["variant"], r["block"])),
+             RESULTS / "kb2_table.md", "KB2 — thay đổi block size")
+    kb2_choose_bs(series, bs)
+
+
+def kb2_choose_bs(series, bs):
+    par = {lb: {r["block"]: r["gflops"] for r in rs}
+           for lb, rs in series.items() if lb != "Tuần tự chia khối"}
+    if not par:
+        return
+    lines = ["", "### KB2 — chọn block size cho các bản song song", "",
+             "Mức giảm GFLOP/s so với bs tốt nhất của chính phiên bản đó (0% = tốt nhất):", "",
+             "| Phiên bản | bs tốt nhất | " + " | ".join(f"bs={b}" for b in bs) + " |",
+             "|---|---|" + "---|" * len(bs)]
+    worst = {b: 0.0 for b in bs}
+    for lb, g in par.items():
+        best_b = max(g, key=g.get)
+        cells = []
+        for b in bs:
+            if b in g:
+                loss = 100 * (1 - g[b] / g[best_b])
+                worst[b] = max(worst[b], loss)
+                cells.append(f"{loss:.0f}%")
+            else:
+                cells.append("")
+        lines.append(f"| {lb} | {best_b} | " + " | ".join(cells) + " |")
+    lines.append("| **Giảm lớn nhất (xấu nhất)** | | " +
+                 " | ".join(f"**{worst[b]:.0f}%**" for b in bs) + " |")
+    choice = min(bs, key=lambda b: worst[b])
+    lines += ["", f"=> bs được chọn cho KB1, KB3, KB4: **{choice}** "
+              f"(mức giảm xấu nhất {worst[choice]:.0f}%, nhỏ nhất trong các bs đã thử).", ""]
+    with open(RESULTS / "kb2_table.md", "a", encoding="utf-8") as f:
+        f.write("\n".join(lines))
+    print(f"  KB2: bs de nghi cho ban song song = {choice} (giam xau nhat {worst[choice]:.0f}%)")
 
 
 def plot_kb3(rows):
@@ -251,7 +320,7 @@ def plot_kb3(rows):
             COLOR[lb] = COLOR["Hybrid MPI+OpenMP"]
     units = sorted({r["units"] for r in par})
     n = par[0]["n"] if par else 0
-    line_chart(s_series, "Số đơn vị xử lý (luồng × tiến trình)", "Speedup so với tuần tự ikj",
+    line_chart(s_series, "Số đơn vị xử lý (luồng × tiến trình)", "Speedup so với tuần tự chia khối",
                f"KB3: speedup theo số đơn vị xử lý (n = {n})", "kb3_speedup.png",
                ideal=True, xticks=units)
     line_chart(e_series, "Số đơn vị xử lý (luồng × tiến trình)", "Efficiency (%)",

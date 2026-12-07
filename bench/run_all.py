@@ -20,6 +20,7 @@ EXE = ".exe" if os.name == "nt" else ""
 BLOCK = 64          # block size mac dinh
 BASELINE = ("matmul_seq", "ikj_simd")   # moc T1 de tinh speedup cho nhan ma tran
 DOT_BASELINE = ("dot_seq", "seq")
+TILE_BASELINE = ("matmul_seq", "tile_simd")   # moc T1 cho KB3, KB4
 
 class Job:
     def __init__(self, label, prog, args, procs=1, threads=1, mpi=False):
@@ -95,25 +96,28 @@ def scenario_kb1(quick):
 
 
 def scenario_kb2(quick):
-    #Co dinh n, thay doi block size cho ban tuan tu chia khoi.
-    n = 256 if quick else 2048
+    n = 256 if quick else 1024
     blocks = [16, 32, 64, 128, 256, 512]
-    jobs = [seq(n, "ikj")]               
+    jobs = [seq(n, "ikj")]                   # moc T1
     for b in blocks:
         jobs.append(seq(n, "tile", b))
+        jobs.append(omp(n, "tile1d", 8, block=b))
+        jobs.append(omp(n, "tile2d", 8, block=b))
+        jobs.append(cannon(n, 4, block=b))
+        jobs.append(hybrid(n, 4, 2, block=b))
     return jobs
 
 
 def scenario_kb3(quick):
     #Co dinh n, tang dan so don vi xu ly.
     n = 256 if quick else 2048
-    jobs = [seq(n, "ikj")]                  
+    jobs = [seq(n, "tile", BLOCK)]                  
     for t in [1, 2, 4, 8]:
         jobs.append(omp(n, "tile1d", t))
         jobs.append(omp(n, "tile2d", t))
     for p in [1, 4, 9]:
         jobs.append(cannon(n, p))
-    jobs.append(cannon(n, 4, nb=True))
+        jobs.append(cannon(n, p, nb=True))
     jobs.append(hybrid(n, 4, 2))
     jobs.append(hybrid(n, 4, 2, nb=True))
     return jobs
@@ -124,7 +128,7 @@ def scenario_kb4(quick):
     sizes = [256] if quick else [1024, 2048]
     jobs = []
     for n in sizes:
-        jobs.append(seq(n, "ikj"))           # moc T1
+        jobs.append(seq(n, "tile", BLOCK))           # moc T1
         for p in (4, 9):
             jobs.append(cannon(n, p))
             jobs.append(cannon(n, p, nb=True))
@@ -138,8 +142,8 @@ SCENARIOS = {
     "dot": (scenario_dot, DOT_BASELINE),
     "kb1": (scenario_kb1, BASELINE),
     "kb2": (scenario_kb2, BASELINE),
-    "kb3": (scenario_kb3, BASELINE),
-    "kb4": (scenario_kb4, BASELINE),
+    "kb3": (scenario_kb3, TILE_BASELINE),
+    "kb4": (scenario_kb4, TILE_BASELINE),
 }
 
 
